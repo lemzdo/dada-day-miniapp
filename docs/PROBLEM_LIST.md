@@ -384,21 +384,75 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `PROBLEM_ID=` PB-12
 - `TITLE=` Cloud Collections / Index / Permission / Env 远端核验
 - `ORIGINAL_SOURCE=` historical problem list + current repo
-- `STATUS=` OPEN
+- `STATUS=` PARTIAL
 - `TYPE=` PRE_LAUNCH_REQUIRED
 - `BUG_SEVERITY=` NONE
 - `ROADMAP_PRIORITY=` NONE
 - `RELEASE_PRIORITY=` REQUIRED
-- `CURRENT_EVIDENCE=` Deployment Contract v2 证明函数 artifact/依赖闭包，不证明业务集合、索引、权限、环境变量或触发器实际值。PB-04 closure attribution 中，Favorite 独立页一次 error 只可能由 `listFavoriteOutfits` 云查询/transport 触发；Worn 已在 history 事务成功边界返回，但同次 History 页面为空。两者均未在仓库专项测试复现，且发生在 OutfitRef Detail 恢复之前。
-- `WHAT_IS_ALREADY_DONE=` 2026-09-02 的生产函数 remote artifact verify 为 26/26 PASS，配置要求已有文档。
-- `WHAT_REMAINS=` 核对 `outfit_ai_reviews`、`outfit_behavior_events`、`learned_style_profiles`、Favorite/History 相关 collection/index/permission 与函数部署环境，以及 AMAP/Bailian/Aliyun/OSS 等远端配置；在同一发布候选重跑 Favorite → Worn → History → reopen/reload 并保留云函数错误码/查询结果。
+- `CURRENT_EVIDENCE=` 2026-10-07 在 main / b05c468e 核对 Favorite/History 源码读写与 owner；目标环境 cloud1-d8gl3k1vkdf0b7f05 / ap-shanghai 的 NoSQL resource RUNNING，generateOutfit Active / Nodejs16.13 / 30s / 256MB / ModTime 2026-09-22 07:59:59。管理员 REAL_DATABASE_READ：Favorite 首页 10 条及下一页探针有效，目标收藏有效；History 同身份 32 条，原 Worn 在第一页，owner/日期/排序匹配。六个目标集合及下列索引远端已读到；不能把数据库读取或函数 Active 升级为微信函数/UI PASS。DevTools automation prepare 返回 code=10 / 需要重新登录，后续 islogin={login:false}，当前微信独立列表与 UI smoke 未执行；历史实际查询错误码与根因仍 UNKNOWN。
+- `WHAT_IS_ALREADY_DONE=` 保留 2026-09-02 生产 artifact verify 26/26 历史证据，未重跑全量函数或 PB-18。已完成两列表既有数据的管理员只读查询、六表集合/索引/权限核验、三表 function-only 权限对齐及 generateOutfit selected canonical remote verify-only PASS；复用既有 artifacts/pb18-detail-v2-smoke/latest.json 中收藏转换、Worn 成功和原用户 scope，未重新生成 Worn。
+- `WHAT_REMAINS=` 单一剩余验收项 PB12-RC-CORRECTNESS：复用本轮通过的 inventory/index/ACL/既有记录查询/artifact 证据，恢复微信会话并绑定同一 RC，核当前微信 identity、两列表云函数实际返回与独立 UI（原日期 2026-09-22、re-entry/reload），保留成功结果或真实业务错误码；补原 DoD 中尚缺的 Provider 云端网络结果。当前 UI 验收的具体前置阻断是 DevTools code=10 / login=false；历史根因仍未知，不能把此登录错误冒认历史根因或笼统归为 transport error。已有核验不重做，除非 RC/config 后续变化。
 - `ORIGINAL_RELEASE_SCOPE=` collections、真实查询字段对应 indexes、permission rules、环境变量、触发器、外部 HTTP provider 的生产网络/域名配置与业务查询验证；26/26 artifact verify 不覆盖这些控制面值。
 - `DOD=` 留当前 RC 的脱敏远端 inventory、查询计划/索引与权限核对、配置存在性及网络可达性结果；对 Favorite/History 异常给实际错误码和数据查询证据，修复或排除后才关闭。
 - `USER_IMPACT=` 配置缺失会使相应业务在真实环境失败，但当前 repo 不能证明远端错误或正确。
 - `MUST_FIX_BEFORE_NEW_FEATURE=` NO
 - `MUST_FIX_BEFORE_LAUNCH=` YES
 - `DEPENDENCIES=` release environment、PB-30、PB-34。
-- `NEXT_ACTION=` 发布候选版本上执行只读 inventory + 最小业务 smoke 并留证。
+- `NEXT_ACTION=` 按 PB12-RC-CORRECTNESS 的查询合同执行；优先读取已有收藏与 2026-09-22 Worn 记录，不新增 Worn，不重跑 PB-18 Detail/Upload/推荐/AI 全流程。若读到真实失败，记录 error code/message、request ID 与具体层级后，才在 CODE_BUG/INDEX/PERMISSION/IDENTITY/DATA_SHAPE/ENV/DEPLOYMENT_DRIFT/NETWORK/OTHER 中归因。
+
+#### PB-12 本轮查询与身份合同（2026-10-07）
+
+| DOMAIN | WRITE_SOURCE / WRITE_OWNER | READ_SOURCE / READ_OWNER | CANONICAL_OWNER | CONSISTENT |
+| --- | --- | --- | --- | --- |
+| Favorite | generateOutfit favoriteV2/saveFavoriteOutfit → favorite_outfits；服务端 OPENID 写 `_openid` 和 `userId` | 独立 favorite-outfits 页面 → cloud.ts listFavoriteOutfits → generateOutfit；`where({_openid: OPENID})` | CloudBase；可信微信 OPENID 为隔离 owner，非 Web UUID | YES（SOURCE_REVIEW + 原用户 REAL_DATABASE_READ）；当前微信调用 runtime identity UNVERIFIED |
+| Worn / History | wearV2 → confirmWearV2 → addOutfitHistory 事务 → outfit_history；服务端 OPENID 写 `_openid` 和 `userId` | 独立 outfit-history 页面 → cloud.ts listOutfitHistory → generateOutfit；`where({_openid: OPENID})` | CloudBase；可信微信 OPENID | YES（SOURCE_REVIEW + 原用户 `_openid` REAL_DATABASE_READ）；当前微信调用 runtime identity UNVERIFIED |
+
+| QUERY | FIELDS / ORDER / PAGINATION | INDEX 核验覆盖字段（不能仅据源码认定远端必须新建索引） |
+| --- | --- | --- |
+| Favorite 主列表 | `_openid`；`createdAt DESC`；count + skip/limit，页面 10 条，服务端 cap 50；分页后过滤 deletedAt | 远端 `_openid + createdAt:-1` 已存在；管理员排序分页 query 成功；未取得 explain plan |
+| History 主列表 | `_openid`；`wornAt DESC`；count + skip/limit，页面请求 100，服务端 cap 50 | 远端 `_openid + wornAt:-1` 已存在；管理员 count/排序分页 query 成功；未取得 explain plan |
+| 两列表 enrich | favorite_outfits / outfit_history / outfits 均查 `_openid + outfitKey in(keys)`；History 日期过滤在内存 | 三集合 `_openid + outfitKey` 远端均已存在；已有 outfitKey 的只读查询未报错 |
+
+`RESULT_PROJECTION=` Cloud `_id` → Outfit.id；Favorite 另有 favoriteOutfitId，History 另有 historyId；保存的 snapshot/items → 列表卡片；OutfitRef 使用 Favorite/History relation ID。源码依据：generateOutfit/index.js 的 listFavoriteOutfits、listOutfitHistory、enrichOutfitsState、toSnapshotOutfit，以及 miniapp cloud.ts / outfitRef.ts 和两独立页面。
+
+`WORN_ACTION_SUCCESS=` 既有 2026-09-22 artifact 显示“今天穿过啦”。`WORN_CLOUD_RECORD_EXISTS=YES`：本轮 owner + outfitKey + 原日期只读找到 1 条，owner/日期匹配。`HISTORY_RECORD_MATCHES=YES`：同 owner count=32，wornAt DESC / skip0 / limit50 返回 32，原记录在第一页，owner 和排序均匹配。`HISTORY_FUNCTION_RETURNS / OUTFIT_REF_RESOLVES / HISTORY_UI_RENDERS=` 当前微信实际调用 NOT_TESTED；History 空态不能替代这些检查。检查原日期应选 2026-09-22，不把今日默认日期空态误认为旧记录丢失。
+
+`FAVORITE_DATABASE_RESULT=PASS(REAL_DATABASE_READ)`：第一页 10 条，skip10/limit1 有结果；页内 `_openid`、`userId` 与排序匹配，deletedAt rows=0，未测精确总量。原 outfitKey 查询得到 1 有效 Favorite、0 outfits、1 History；空 outfits 仅表示没有补充资产记录，保存的 Favorite snapshot 仍可映射，不据此冒认渲染故障。`FAVORITE_PRODUCTION_RESULT=UNVERIFIED(WX_FUNCTION/UI)`；当前数据库未复现历史错误，根因 UNKNOWN。
+
+`TARGET_RECORD_DATA_SHAPE=PASS(REAL_DATABASE_READ + SOURCE_REVIEW)`：两表目标记录均为 clothingIds 4 个字符串、itemsSnapshot 4 个字符串 clothingId、snapshotItems 4 个字符串 itemId；items 缺省。toSnapshotOutfit / buildDetailedSnapshotItems 可从前两类 snapshot 构造 4 单品，缺省 items 本身不是错误。未投影图片 URL，不声称图片或 UI 已渲染；当前微信云函数 response mapping 与 OutfitRef 仍待真实 smoke。
+
+`SANITIZED_EVIDENCE=` artifacts/pb12-pb36-release-readiness-20261007/{preflight,favorite-query,history-query}.json，均为本机 Git ignored 证据；没有提交凭据、OPENID、原始文档或图片。业务文档只读，未制造新 Worn 或修改业务数据；生产写入仅为下述三张表的 ACL 配置对齐。
+
+`CONTROL_PLANE_EVIDENCE=` 同目录 control-plane-inventory.md、permission-fix-audit.md、generateOutfit-verify-only.md；包含只读 API/检查命令、权限变更前后及回滚值、readback 短 RequestId。权限写请求 RequestId 未捕获，不补造或为取 ID 重发写请求。2026-10-07T10:45:48Z 的 generateOutfit verify-only 本地/远端 manifest SHA-256 同为 a141b10c65dd2bcce303d68e6f80f3d95f810fd09927fdb150cbf62594d248d6；仅验证，不是重新部署。
+
+#### PB-12 控制面矩阵与有限权限修复（2026-10-07）
+
+| RESOURCE | REPO_EXPECTED | PRODUCTION_ACTUAL | MATCH | ACTION_REQUIRED |
+| --- | --- | --- | --- | --- |
+| 环境 / NoSQL | miniapp CLOUD_ENV_ID 与 canonical deploy 默认环境相同 | cloud1-d8gl3k1vkdf0b7f05，ap-shanghai，NoSQL RUNNING | YES | 无当前环境 ID drift；当前微信会话环境仍待真实 smoke |
+| collections | favorite_outfits、outfit_history、outfits、outfit_ai_reviews、outfit_behavior_events、learned_style_profiles | DescribeTables / DescribeTable 六表均存在 | YES | 无需新建集合 |
+| Favorite / History / outfits indexes | 前述 owner+排序与 owner+outfitKey 查询覆盖 | Favorite `_openid+createdAt:-1` / `_openid+outfitKey`；History `_openid+wornAt:-1` / `_openid+outfitKey`；outfits `_openid+outfitKey` 均存在 | YES | 管理端对应查询成功；微信调用/完整 enrichment 待 smoke |
+| AI reviews / learned profile indexes | 确定性 `_id`，不要求新增二级索引 | 两表均有 `_id`、`_openid` | YES | 无需新增索引 |
+| behavior indexes | owner+occurredAt、owner+eventType+occurredAt、owner+outfitKey+occurredAt，时间 DESC | 三个复合索引均存在，另有 `_id`、`_openid` | YES | 无需新增索引，不扩行为学习测试 |
+| Favorite / History / outfits permission | creator-private，仍由云函数按可信 owner 隔离 | PRIVATE；SafeRule Rule 为空 | YES | 保留原权限 |
+| AI reviews / behavior / learned profile permission | 客户端直接读写拒绝，仅经云函数管理端访问 | 修复前 PRIVATE；本轮三次 ModifyDatabaseACL 改为 ADMINONLY，逐表 ACL / SafeRule 回读成功，Rule 仍空 | YES（修复后） | 已最小修复；三表管理端 COUNT 读验证 PASS，未声称当前微信客户端拒绝访问的 live smoke 已执行 |
+| generateOutfit artifact / source / dependencies | canonical source + cloud-function-manifests.json + Deployment Contract v2 | selected canonical --verify-only PASS：hash、required files、closure、isolated boot、嵌套 drift、实际安装依赖均 PASS | YES（REMOTE_ARTIFACT） | 未上传、未重新部署；函数代码当前无 drift，不以 artifact PASS 代替业务 PASS |
+| generateOutfit runtime resource | 当前 manifest 不单独定义 timeout/memory 的预期值（资源合同归 PB-30） | Active / Nodejs16.13 / 30s / 256MB | ACTUAL_CONFIRMED；资源 expected gate 未闭合 | 记录给 PB-15/PB-30 复用，不为本 Goal 更改资源规格 |
+| generateOutfit env | 百炼 key 至少一个；其余 endpoint/model/timeout 有源码默认值 | BAILIAN_API_KEY 非空；AI_COMMENT_PROVIDER 安全比较为 aliyun-bailian；effective timeout 为有限正数；DASHSCOPE_API_KEY、BAILIAN_BASE_URL、XIAODA_AI_COMMENT_MODEL、XIAODA_AI_COMMENT_TIMEOUT_MS 缺省 | CONFIG_PRESENCE / EFFECTIVE_DEFAULTS PASS；未验证 Provider 请求 | 缺省项是 alias/default 覆盖项，不是 required drift；不以存在性宣称 key/外呼可用 |
+| getWeather env | AMAP_KEY；天气缓存 TTL 可选 | AMAP_KEY 非空；WEATHER_CACHE_TTL_MS 缺省（有默认）；Active / Nodejs16.13 / 15s / 128MB | REQUIRED_PRESENCE PASS | 高德云端网络未测，不重复天气业务 smoke |
+| processUploadImage env | 百炼 key、Aliyun 凭据、OSS 配置；专用 OSS key 可 fallback | 必需及推荐 Provider key/endpoint/region/model/OSS 配置非空；OSS 专用 key 缺省但 Aliyun fallback 存在；可选 AI_TIMEOUT_MS / AI_MAX_RETRY / ASSET_PIPELINE_VERSION 缺省；Active / Nodejs16.13 / 60s / 1024MB | REQUIRED_PRESENCE / FALLBACK PASS | Aliyun/OSS/百炼实际外呼网络未测；未重复 Upload 或 PB-04 Storage |
+| segmentClothImage env | Aliyun 凭据、SegmentCloth endpoint/region、OSS 配置 | 上述项非空；OSS 专用 key、OSS_URL_EXPIRES_SECONDS、SEGMENT_TIMEOUT_MS 缺省但有 fallback/default；Active / Nodejs16.13 / 40s / 512MB | REQUIRED_PRESENCE / FALLBACK PASS | 未调用图像处理服务 |
+| trackOutfitBehaviorEvents / refreshLearnedStyleProfile env | 云平台身份和 server SDK；无独立外部 key 要求 | 两函数均 Active / Nodejs16.13 / 3s / 256MB；零 env keys | NO_REQUIRED_MISSING_ENV | 仅控制面 metadata，未触发行为学习或画像聚合 |
+| generateOutfit triggers | manifest kind=event，按需 wx.callFunction，不要求定时/外部 trigger | fn detail 的 Triggers 数组长度=0 | YES | 无需新增触发器；不扩全函数 trigger audit |
+| 外部 Provider 云端网络 | 原 PB-12 DoD 的实际外呼网络核验 | 本轮未执行 Provider 业务调用 | UNVERIFIED_NETWORK | 留 PB12-RC-CORRECTNESS 的原范围；不以配置存在性替代云端可达性，不重复 Upload、AI Commentary 或扩性能审计 |
+
+`PERMISSION_ROOT_CAUSE=` 远端三张 server-owned 集合的 PRIVATE 策略与 release checklist 的 function-only 合同不一致；这是一处真实配置缺陷，不能据此解释历史 Favorite/History 错误。修复为 ADMINONLY 的准确 API 为 ModifyDatabaseACL(EnvId, CollectionName, AclTag)；仅三张表有生产配置写入，其他权限、数据、索引和函数代码未改。原 ACL=PRIVATE / Rule=empty 已留回滚快照。权限含义与云函数管理端不受客户端规则限制的语义依据 [CloudBase 官方文档](https://cloud.tencent.com/document/product/876/41802)。
+
+`POST_PERMISSION_ADMIN_READ=PASS`：AI reviews COUNT=51，behavior COUNT=3267，learned profile COUNT=0；仅管理端只读汇总，不涉及业务生成、迁移或用户数据修改。当前微信客户端权限/业务调用与 UI 的 LIVE_SMOKE 仍 NOT_TESTED。
+
+`SOURCE_RISKS_NOT_ROOT_CAUSE=` History catch 只写 console，异常可能呈现 empty；History 请求 100/服务端 cap 50 且选中日期空时缺加载更多入口，可能使分页外旧日期不可见；Favorite 后续页请求前递增页码、失败不回退，及分页后过滤 tombstone 可能欠载。均未有本轮真实失败佐证，不按这些候选风险冒认历史根因或扩大修复。
+
+`PB15_REUSABLE_RUNTIME_EVIDENCE=` 控制面资源规格已读取：generateOutfit 30s/256MB、getWeather 15s/128MB、processUploadImage 60s/1024MB、segmentClothImage 40s/512MB、trackOutfitBehaviorEvents 与 refreshLearnedStyleProfile 各 3s/256MB，均 Active / Nodejs16.13。只复用配置，cold/warm、function duration、业务 DB/query duration NOT_OBSERVED；管理员 QUERY/COUNT 不冒充云函数业务性能，不为 PB-15 修改 instrumentation。
 
 ### PB-13 AI 真人穿搭效果预览
 
@@ -880,19 +934,20 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `PROBLEM_ID=` PB-36
 - `TITLE=` Miniapp CloudBase 与 Web/PostgreSQL 数据面关系未收敛
 - `ORIGINAL_SOURCE=` PB-04 Local Data & Cache Architecture V1 implementation review
-- `STATUS=` NOT_STARTED
+- `STATUS=` PARTIAL
 - `TYPE=` ENGINEERING_DEBT
 - `BUG_SEVERITY=` NONE
 - `ROADMAP_PRIORITY=` R1
 - `RELEASE_PRIORITY=` REQUIRED
-- `CURRENT_EVIDENCE=` miniapp 直接调用 Cloud Function，并以 CloudBase 的 OPENID/集合记录作为用户业务真源；`apps/web` 同时通过 BFF、Drizzle 和 PostgreSQL 提供可写 clothes/outfits/history 数据模型。仓库内没有两套数据面的 owner 映射、双写、同步、迁移或退役合同。
-- `WHAT_IS_ALREADY_DONE=` PB-04 明确 L1 不能掩盖两套后端差异，并暂定 CloudBase 为 miniapp canonical truth；Web/PostgreSQL 未纳入 PB-04 客户端 Storage 修复范围。
-- `WHAT_REMAINS=` 决定 Web/PostgreSQL 是管理/镜像、未来迁移目标还是应退役的数据面；定义 user identity mapping、write owner、冲突策略、迁移/回滚、审计和发布顺序。
+- `CURRENT_EVIDENCE=` 2026-10-07 在 main / b05c468e 的源码审查与 V1 决策形成 `docs/architecture/data-ownership-v1.md`：CloudBase 是生产 Miniapp 唯一 canonical source / write owner；Web/PostgreSQL 保留为独立 Demo，非生产管理、镜像、备用读取源或既定迁移目标。Miniapp 以可信微信 OPENID / `_openid` 隔离；Web 以独立 PostgreSQL UUID / `user_id` 隔离，无已实现跨面身份映射、双写或同步。当前 RC 的实际请求路由和 Web 部署边界仍 UNVERIFIED，不能用静态源码宣称生产已隔离。
+- `WHAT_IS_ALREADY_DONE=` 已接受 V1 分领域 owner 决策；ADR 定义读写路径、无同步/无隐式合并、未来显式身份映射和冲突处理、迁移/回滚、审计、发布顺序及退役条件。V1 不要求迁移或统一整个 Web/PostgreSQL。
+- `WHAT_REMAINS=` 唯一剩余项 PB36-RC-BOUNDARY：对同一 RC 留只读部署边界证据，确认 Miniapp 实际业务请求走 CloudBase、Web 使用独立 Demo 数据库且无生产 Miniapp 数据读写入口；若 Web 开放生产用户入口，须核对禁用开发认证。证据可由 PB-29 复用，验收仍留本条，不静默转移。
+- `DOD=` ADR 的 V1 owner、identity、无同步/冲突、迁移/回滚、审计和退役合同已定；PB36-RC-BOUNDARY 的同一 RC 部署边界实际核验 PASS 后关闭。当前静态审查 PASS 不代表该 RELEASE_GATE PASS。
 - `USER_IMPACT=` 当前 miniapp 主链不依赖 PostgreSQL，短期无直接体验回归；若后续 Web 管理、数据分析或迁移同时写入而无合同，可能出现跨端数据不一致和错误 canonical truth。
 - `MUST_FIX_BEFORE_NEW_FEATURE=` NO
 - `MUST_FIX_BEFORE_LAUNCH=` YES
 - `DEPENDENCIES=` PB-12 CloudBase 控制面、PB-29 全链 E2E；若选择迁移到 PostgreSQL，需单独 migration/rollback 方案。
-- `NEXT_ACTION=` 产出数据面 ADR，逐领域列出 CloudBase/PostgreSQL 表或集合、读写 owner、同步方向和退役条件；未定稿前禁止新增跨数据面双写。
+- `NEXT_ACTION=` 按已接受 ADR 完成 PB36-RC-BOUNDARY，只核实际部署/数据库目标/请求路由与必要认证配置（不输出凭据）；禁止新增跨数据面双写或以 Web Demo 数据覆盖 CloudBase。
 
 ### PB-37 用户可见称呼与默认昵称一致性
 
