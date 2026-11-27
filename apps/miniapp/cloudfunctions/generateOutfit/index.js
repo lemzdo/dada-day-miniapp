@@ -2141,9 +2141,18 @@ async function renameOutfit(event) {
   }
 
   if (!current && payload && readBaseClothingIds(payload).length > 0) {
+    // A saved-list row carries card fields only. Use the stored snapshot if
+    // renaming it needs to create the underlying outfit for the first time.
+    const favorite = payload.outfitKind === 'favorite' && payload.id
+      ? await readDocumentOrNull(db.collection('favorite_outfits').doc(payload.id))
+      : null;
+    const favoriteKey = favorite?.outfitKey || getOutfitKey(favorite?.clothingIds || []);
+    const base = favorite?._openid === OPENID && !favorite.deletedAt && favoriteKey === lookupKey
+      ? toSnapshotOutfit(favorite, 'favorite')
+      : payload;
     current = await upsertOutfitByKey({
       openid: OPENID,
-      base: payload,
+      base,
       patch: {},
       now,
     });
@@ -3901,8 +3910,8 @@ async function listFavoriteOutfits(event) {
     durationMs: Date.now() - startedAt,
   });
 
-  return {
-    list: outfits,
+  return buildSavedOutfitListResponse({
+    list: outfits.map(projectSavedOutfitListItem),
     hasMore: page * pageSize < totalRes.total,
     pagination: {
       total: totalRes.total,
@@ -3910,7 +3919,7 @@ async function listFavoriteOutfits(event) {
       pageSize,
       totalPages: Math.max(1, Math.ceil(totalRes.total / pageSize)),
     },
-  };
+  });
 }
 
 async function addOutfitHistory(event) {
@@ -3986,8 +3995,8 @@ async function listOutfitHistory(event) {
     durationMs: Date.now() - startedAt,
   });
 
-  return {
-    list: outfits,
+  return buildSavedOutfitListResponse({
+    list: outfits.map(projectSavedOutfitListItem),
     page,
     pageSize,
     hasMore: page * pageSize < totalRes.total,
@@ -3997,7 +4006,71 @@ async function listOutfitHistory(event) {
       pageSize,
       totalPages: Math.max(1, Math.ceil(totalRes.total / pageSize)),
     },
-  };
+  });
+}
+
+const SAVED_OUTFIT_LIST_FIELDS = [
+  'id', 'userId', 'outfitId', 'outfitKey', 'outfitKind', 'clothingIds',
+  'title', 'userTitle', 'displayTitle', 'scene', 'targetDate', 'timeOfDay',
+  'weatherMode', 'styleTags', 'scores', 'source', 'sourceFavoriteOutfitId',
+  'createdAt', 'updatedAt', 'favoritedAt', 'favoriteOutfitId', 'isFavorite',
+  'wornAt', 'wornDate', 'isWornToday', 'todayHistoryId', 'historyId', 'lastWornAt',
+  'incomplete', 'deletedItemCount', 'copyContractVersion', 'voiceBankVersion',
+];
+const MAX_SAVED_OUTFIT_CARD_IMAGE_BYTES = 4 * 1024;
+const MAX_SAVED_OUTFIT_LIST_RESPONSE_BYTES = 768 * 1024;
+
+function projectSavedOutfitListItem(outfit) {
+  const { items, weatherSnapshot, copyContract, aestheticEvaluation } = outfit;
+  const summary = Object.fromEntries(SAVED_OUTFIT_LIST_FIELDS.map((key) => [key, outfit[key]]));
+  summary.items = (items || []).slice(0, 3).map((item) => ({
+    clothingId: item.clothingId,
+    category: item.category,
+    subcategory: item.subcategory,
+    // Prefer the saved-card thumbnail and skip oversized legacy inline images.
+    imageUrl: [item.thumbnailUrl, item.imageUrl, item.displayImageUrl].map(readString)
+      .find((url) => url && Buffer.byteLength(url) <= MAX_SAVED_OUTFIT_CARD_IMAGE_BYTES) || '',
+    colorPalette: item.colorPalette,
+    isDeleted: item.isDeleted,
+  }));
+  if (weatherSnapshot) {
+    const { temp, weather } = weatherSnapshot;
+    summary.weatherSnapshot = { temp, weather };
+  }
+  if (aestheticEvaluation) {
+    const { engineVersion, score, coverage, evidence } = aestheticEvaluation;
+    summary.aestheticEvaluation = {
+      engineVersion, score, coverage,
+      evidence: (evidence || []).slice(0, 12).map(({ code }) => ({ code })),
+    };
+  }
+  if (copyContract) {
+    // The existing card renderer checks these gate fields before showing copy.
+    // The full provenance and evidence remain available on the detail path.
+    const {
+      copyContractVersion, voiceBankVersion, gateResult, todayReason, detailExplanation, riskFlags,
+      naturalnessGateVersion, naturalnessGateResult, naturalnessRiskFlags,
+      structuralNaturalnessResult, structuralNaturalnessRiskFlags, xiaodaStyleInsight, todayCopyProvenance,
+    } = copyContract;
+    summary.copyContract = {
+      copyContractVersion, voiceBankVersion, gateResult, todayReason, detailExplanation, riskFlags,
+      naturalnessGateVersion, naturalnessGateResult, naturalnessRiskFlags,
+      structuralNaturalnessResult, structuralNaturalnessRiskFlags,
+      xiaodaStyleInsight: xiaodaStyleInsight ? { version: xiaodaStyleInsight.version } : undefined,
+      todayCopyProvenance: todayCopyProvenance && typeof todayCopyProvenance === 'object' && !Array.isArray(todayCopyProvenance)
+        ? { version: todayCopyProvenance.version }
+        : undefined,
+    };
+  }
+  return summary;
+}
+
+function buildSavedOutfitListResponse(data) {
+  // Reserve headroom below the CloudBase callable's 1 MiB response limit.
+  if (serializedBytes(ok(data)) > MAX_SAVED_OUTFIT_LIST_RESPONSE_BYTES) {
+    throw createBusinessError('SAVED_OUTFIT_LIST_RESPONSE_TOO_LARGE', '列表记录太大，暂时无法加载');
+  }
+  return data;
 }
 
 function getHistorySortTime(item) {
@@ -6478,6 +6551,7 @@ if (process.env.NODE_ENV === 'test') {
     toTempOutfit,
     toOutfit,
     toSnapshotOutfit,
+    projectSavedOutfitListItem,
     runOutfitReferenceTransaction,
     serializeOutfitReferenceCause,
     getSafeOutfitReferenceCause,
