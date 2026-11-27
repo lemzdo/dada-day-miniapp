@@ -41,7 +41,7 @@ repo、已提交证据和明确的远端验收记录为准。
 
 | 顺序 | 条目 | 本阶段完成条件 |
 | --- | --- | --- |
-| 1 | PB-12 + PB-36 | PB-36 已核验请求边界。PB-12 已复现列表响应超限，须完成修复的生产复验和 Provider 网络验收。 |
+| 1 | PB-12 + PB-36 | 两项均已关闭。列表修复通过生产复验，Provider 沿用同环境、同部署证据，Miniapp 与 Web Demo 的请求边界已核验。 |
 | 2 | PB-34 | 完成 production-schema seeded wardrobe 的 0/200、接近满容量、200/200 产品规模 RC，并复用少量真实 ingestion 证据。 |
 | 3 | PB-15 | 对非 Recommendation 关键 Cloud Runtime 做一次有界冷/暖体检，复用 PB-34、Upload 和 RC 请求。 |
 | 4 | PB-03 | 按调用矩阵只处理已证明影响安全、正确性、成本或关键生产观测的缺口；统一框架迁移可后置。 |
@@ -59,13 +59,12 @@ repo、已提交证据和明确的远端验收记录为准。
 
 当前没有已经进入发布执行并正在阻止发布的独立 `TYPE=RELEASE_BLOCKER` 条目。
 
-PB-03、PB-11、PB-12、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34 的
+PB-03、PB-11、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34 的
 `RELEASE_PRIORITY=REQUIRED`；正式发布前须关闭各自的 V1 门禁，PB-03 的长期治理可继续
 保持 `PARTIAL`。未完成 V1 门禁即成为发布 blocker。
 
 ## 3. Pre-launch Required
 
-- PB-12：CloudBase 集合、索引、权限、环境变量和生产配置远端核验。
 - PB-03：只关闭调用矩阵已显示的密钥/Mock fallback/最小 AI 生产观测与成本边界；不要求全部迁入 AI Core。
 - PB-16：轮换曾出现在诊断执行记录中的生产凭据，并验证旧凭据失效。
 - PB-15：非 Recommendation 关键生产 Cloud Runtime 的有界冷/暖性能体检；仅对实测问题设修复门槛。
@@ -75,7 +74,7 @@ PB-03、PB-11、PB-12、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34 �
 - PB-33：用户数据、行为事件、缓存和图片资产生命周期/隐私治理。
 - PB-34：衣橱容量 V1 的 Web migration、部署和体验版 smoke。
 
-PB-36 已按当前 RC 的 Miniapp 与 Web Demo 请求边界关闭。PB-04 已按 Storage 合同关闭；PB-18 已按正式 Detail 内容、操作、reload 与真实 UI smoke
+PB-12 已按当前 RC 的生产复验关闭，PB-36 已按 Miniapp 与 Web Demo 请求边界关闭。PB-04 已按 Storage 合同关闭；PB-18 已按正式 Detail 内容、操作、reload 与真实 UI smoke
 关闭；PB-17 的 Upload 主路径已由 PB-04 真实 smoke 通过，失败/重试仍待 PB-29。PB-11 是
 `TYPE=ENGINEERING_DEBT`，仍需在发布前关闭。PB-03 的特定安全/正确性/观测缺口纳入
 发布门禁，但不要求为 V1 完成全项目 AI 框架迁移：其 `V1_DOD` 可单独验收关闭发布门禁，
@@ -383,21 +382,21 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `PROBLEM_ID=` PB-12
 - `TITLE=` Cloud Collections / Index / Permission / Env 远端核验
 - `ORIGINAL_SOURCE=` historical problem list + current repo
-- `STATUS=` PARTIAL
-- `TYPE=` PRE_LAUNCH_REQUIRED
+- `STATUS=` CLOSED
+- `TYPE=` CLOSED_HISTORY
 - `BUG_SEVERITY=` NONE
 - `ROADMAP_PRIORITY=` NONE
-- `RELEASE_PRIORITY=` REQUIRED
-- `CURRENT_EVIDENCE=` 2026-11-27 微信 DevTools 已恢复登录并确认原 PB-18 owner。常规页大小的 Favorite、History 独立列表均触发 CloudBase `-501000` 响应超限。单条 Favorite 和函数传输探针成功。修复提交 `67a0672` 已通过聚焦回归和规范部署预检，见下节。2026-10-07 的管理员读取、索引、ACL 和既有版本验证证据在下方保留。
+- `RELEASE_PRIORITY=` NONE
+- `CURRENT_EVIDENCE=` 2026-11-27 微信 DevTools 确认原 PB-18 owner，Favorite、History 独立列表均复现 CloudBase `-501000` 响应超限。修复 `67a0672` 已规范部署并回验实际远端包。相同账号复验两列表云函数、页面、目标记录、OutfitRef 和各一次重入均通过。2026-10-07 的管理员读取、索引、ACL 和既有版本验证证据在下方保留。
 - `WHAT_IS_ALREADY_DONE=` 保留 2026-09-02 生产 artifact verify 26/26 历史证据，未重跑全量函数或 PB-18。已完成两列表既有数据的管理员只读查询、六表集合/索引/权限核验、三表 function-only 权限对齐及 generateOutfit selected canonical remote verify-only PASS；复用既有 artifacts/pb18-detail-v2-smoke/latest.json 中收藏转换、Worn 成功和原用户 scope，未重新生成 Worn。
-- `WHAT_REMAINS=` PB12-RC-CORRECTNESS。完成 `generateOutfit` 列表响应修复的规范部署、Favorite/History 真实函数及 UI 验收（含 2026-09-22 目标记录、OutfitRef 和各一次重入），并确认历史 Provider 网络证据适用于当前 RC，或补一次最小云端外呼证据。复用 10 月 7 日已通过的 inventory、索引、ACL、管理员查询与旧版产物验收。
+- `WHAT_REMAINS=` 本项无。复用 10 月 7 日已通过的 inventory、索引、ACL 和管理员查询证据，以及同版本 `recommendationStream` 的 Provider 网络证据。
 - `ORIGINAL_RELEASE_SCOPE=` collections、真实查询字段对应 indexes、permission rules、环境变量、触发器、外部 HTTP provider 的生产网络/域名配置与业务查询验证；26/26 artifact verify 不覆盖这些控制面值。
 - `DOD=` 留当前 RC 的脱敏远端 inventory、查询计划/索引与权限核对、配置存在性及网络可达性结果；对 Favorite/History 异常给实际错误码和数据查询证据，修复或排除后才关闭。
-- `USER_IMPACT=` 配置缺失会使相应业务在真实环境失败，但当前 repo 不能证明远端错误或正确。
+- `USER_IMPACT=` 响应超限曾使收藏和穿搭历史独立页无法加载。两页已在部署后恢复，并通过真实重入验收。
 - `MUST_FIX_BEFORE_NEW_FEATURE=` NO
-- `MUST_FIX_BEFORE_LAUNCH=` YES
+- `MUST_FIX_BEFORE_LAUNCH=` NO
 - `DEPENDENCIES=` release environment、PB-30、PB-34。
-- `NEXT_ACTION=` 使用仓库规范入口部署 `generateOutfit` 列表修复，随后按下述证据复验已有记录。
+- `NEXT_ACTION=` PB-29 可复用本轮只读生产证据。下一项为 PB-34 Production-shaped Wardrobe Scale RC。
 
 #### 2026-11-27 当前 RC 实测
 
@@ -406,7 +405,11 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - Favorite 和 History 的独立页面均触发生产 `generateOutfit` 列表动作。Favorite 显示加载失败，History 在 2026-09-22 的列表未显示目标。原生只读诊断对两个动作都返回 `Error`、外层 `errCode=-1` 和 CloudBase 内层 `-501000`，消息为 `response size exceeded 1048576 bytes`。SDK 给出调用标识 `callId`，本次拒绝未带云函数 `requestID` 或业务响应。传输探针成功，request ID `dd319830-d410-4de4-afd6-8e394c37966b`。
 - 单条 Favorite 调用仍成功，request ID `62e7fc58-5820-455b-9715-b34b8d0c2538`，当前 owner 总数 19。单条响应约 16.7 万个字符，`presentationPlan`、`contentPlan` 和 `copyContract` 是最大的字段。两个列表把详情级快照与多份文案证据元数据一起返回，常规分页超过 CloudBase callable 的 1 MiB 响应上限。
 - 当前修复在两列表响应边界返回列表卡片字段，保留分页、关系 ID、状态、日期和既有文案门禁。列表响应预算为 768 KiB。收藏重命名需补建 canonical outfit 时，从同 owner 的现存收藏快照恢复完整数据。当前 RC 不需要重新写入收藏或穿着历史。
-- `67a0672` 的小程序 typecheck、lint、21 项聚焦测试及 `generateOutfit --dry-run` 均通过。独立的 CloudBase CLI 浏览器授权以 `Web authorization login failed` 结束，修复尚未上传。恢复 CLI 授权后按 Deployment Contract v2 部署，等待 Active 并下载回验。
+- `67a0672` 的小程序 typecheck、lint、21 项聚焦测试及 `generateOutfit --dry-run` 均通过。CloudBase CLI 的网页授权失败后，设备授权返回 `login succeeded`。按 Deployment Contract v2 仅部署 `generateOutfit`，等待 Active 后下载回验。北京时间 15:04:54 本地和远端 manifest SHA-256 均为 `12fe662d977c1099e1eb6431cd49f6b60322acd005bb2be6116674a3c5233444`，依赖闭包、必需文件、隔离启动、包内 drift 和已安装依赖全部通过。
+- 部署后 FAVORITE_FUNCTION / FAVORITE_UI / FAVORITE_REENTRY 均为 `PASS`。同账号查询总数 19，首页返回并渲染 10 条，两次响应均为 28,440 字节。首进 request ID `bd95db27-fcdb-4c0b-a0ff-fde5b64e7488`，重进 `e188875b-c7e4-4303-8692-3b1eb3a954e5`。
+- HISTORY_FUNCTION / HISTORY_UI / HISTORY_REENTRY 均为 `PASS`。查询与响应均为 32 条，选中 2026-09-22 后渲染 9 条，原 Worn 记录唯一命中。两次响应均为 92,878 字节。首进 request ID `5854034f-734a-4d0f-be71-254d4d3c9271`，重进 `2d16f8c7-ab59-4fac-bb61-84cf9dc64fd7`。
+- 两列表的 OutfitRef 路由往返校验和云端详情只读解析均 `PASS`，每条恢复 4 个单品。Favorite 解析 request ID `a05ded3e-8538-4336-9c9a-1dd6953159d0`，History 解析 `0f281d40-e24d-400b-9c0a-563179d005b2`。详情 UI 复用 PB-18 已有验收。部署及实测原始脱敏证据见本机 `artifacts/pb12-pb36-rc-20261127/{canonical-deploy/deployment-report.json,miniprogram-rc.checkpoint.json}`。
+- `EXISTING_PROVIDER_EVIDENCE_STILL_VALID=YES`，`PROVIDER_NETWORK=VALID_EXISTING_EVIDENCE`。同一生产环境的 `recommendationStream` 仍为 2026-09-13 部署，当前远端包的 manifest SHA-256 为 `fdc66e606ce3b5eadcf31a7c21203373074858accbc4e9d5343943747330a2dd`，与 Homepage 真实生产验收记录一致。当前百炼凭据存在，兼容端点使用默认值，产物内模型为 `qwen-flash`。9 月 13 日的真实 MISS 均取得 Provider 新响应并通过校验。本轮复用该证据，未新增 Provider 请求。参见 [Homepage 生产验收](qa/homepage-ai-first-reason-acceptance.md)。
 - 脱敏请求记录见本机 `artifacts/pb12-pb36-rc-20261127/transport-failure-diagnosis.json` 和 `single-row-payload-shape.json`。以前已通过的索引和 ACL 检查沿用 2026-10-07 证据。
 
 #### PB-12 本轮查询与身份合同（2026-10-07）
@@ -512,7 +515,7 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `ROADMAP_PRIORITY=` NONE
 - `RELEASE_PRIORITY=` REQUIRED
 - `ORIGINAL_GOAL=` 对整个搭搭day Cloud Runtime 识别用户等待链的冷启动、暖调用、依赖装载、DB/Provider 扇出与资源风险；不是再测已冻结的 Recommendation。
-- `CURRENT_EVIDENCE=` Recommendation/Homepage 性能专项 PASS；26 个函数 artifact 可启动不等于业务性能通过。[静态运行时审计](architecture/backend-runtime-audit.md) 与当前源码可确认拓扑，但非 Recommendation 冷/暖延迟和远端资源规格仍为 UNKNOWN。
+- `CURRENT_EVIDENCE=` Recommendation/Homepage 性能专项 PASS。2026-11-27 复用了 PB-12 的 Favorite、History 生产日志，记录函数及列表处理耗时和内存规格，冷暖和独立 DB 耗时仍待有对应字段的证据。[静态运行时审计](architecture/backend-runtime-audit.md)
 - `WHAT_IS_ALREADY_DONE=` Recommendation Runtime 2.2 的 server/core/首卡性能已完成并冻结；登录/天气/衣橱有缓存，上传处理有 lease/幂等，确认入库有容量 lease 与 3-worker 上限。当前未发现需等待的同步 Function-to-Function RPC；上传是客户端跨独立部署单元的顺序编排。
 - `WHAT_REMAINS=` 借 PB-34/Upload/RC 请求对 login、getWeather、getWardrobe、processUploadImage、confirmClothesDrafts，以及有用户入口时的 segmentClothImage、recognizeClothAttributes 采有界真实冷/暖样本；History/Profile 与 generateOutfit 非推荐 action 的用户等待结果纳入同次 RC 记录。只对实测慢点做窄范围归因。
 - `DOD=` 每条关键路径记录当前入口、部署单元、HTTP/event/callable 合同、函数/共享模块拓扑、DB/Provider 调用、依赖与资源配置、一个可辨认冷样本和暖样本、端到端及函数耗时、成功/失败结果。无法辨认冷暖时标 UNKNOWN，不伪造 P95/SLA；无实测问题时结束体检，不扩成无限性能工程。
@@ -522,6 +525,13 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `PRELAUNCH_SCOPE=` 有界体检，不要求统一优化所有函数。
 - `DEPENDENCIES=` PB-34、PB-29 的真实 RC 请求和 PB-30 资源清单。
 - `NEXT_ACTION=` 复用下一轮 RC 请求采最小冷/暖证据；发现问题后只修受影响链路。
+
+2026-11-27 同一 RC 的 `generateOutfit` (`$LATEST`, 256 MB) 已有 CLS 样本，按首进 request ID 关联。客户端耗时含调用传输等待，列表处理耗时含查询和富化。
+
+| 列表 | 首进 request ID | 客户端耗时 | 函数总耗时 | 列表处理耗时 | DB 独立耗时 | 冷暖 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Favorite | `bd95db27-fcdb-4c0b-a0ff-fde5b64e7488` | 1,939 ms | 1,213 ms | 1,203 ms | `UNKNOWN` | `UNKNOWN` |
+| History | `5854034f-734a-4d0f-be71-254d4d3c9271` | 4,212 ms | 3,340 ms | 3,254 ms | `UNKNOWN` | `UNKNOWN` |
 
 当前入口与调用拓扑（`UNKNOWN` 表示未取得真实远端/冷暖证据；静态路径见 [runtime audit](architecture/backend-runtime-audit.md)）：
 
@@ -994,12 +1004,13 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 ## 11. 当前总账结论
 
 - `BEFORE_NEW_FEATURE=NONE`
-- `BEFORE_LAUNCH=PB-03(V1_DOD), PB-11, PB-12, PB-15, PB-16, PB-17, PB-29, PB-30, PB-33, PB-34`
+- `BEFORE_LAUNCH=PB-03(V1_DOD), PB-11, PB-15, PB-16, PB-17, PB-29, PB-30, PB-33, PB-34`
 - `NEXT_PRODUCT_GOAL=V1 release readiness`
+- `NEXT_GOAL=PB-34 Production-shaped Wardrobe Scale RC`
 - `BEHAVIOR_LEARNING_RELEASE_BLOCKER=NO`
 - `DO_AFTER_INITIAL_RELEASE=YES`
 - `BEHAVIOR_LEARNING_POSITION=AFTER_INITIAL_RELEASE`
-- `IF_NO_FIRST_TASK=PB12-RC-CORRECTNESS 列表修复生产复验与 Provider 网络证据`
+- `IF_NO_FIRST_TASK=PB-34 Production-shaped Wardrobe Scale RC`
 - `CURRENT_PERSONALIZATION_LEVEL=LEVEL_1_STATIC_PROFILE`
 - `PRODUCTION_RELEASE_READINESS=NOT_READY`
 - `V1_RELEASE_READY=NO`（发布必需项和同一 RC 最终 E2E 仍未闭合）

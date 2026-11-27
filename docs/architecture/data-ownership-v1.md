@@ -63,7 +63,7 @@ V1 不退役 CloudBase 或 PostgreSQL。Web Demo 可在没有剩余 Demo 消费�
 
 | 路径 | 当前请求和目标 | 数据 owner |
 | --- | --- | --- |
-| 生产 Miniapp | DevTools 当前登录、`develop` 构建，用 `wx.cloud.callFunction` 请求生产 CloudBase 的 `generateOutfit`；探针 request ID `dd319830-d410-4de4-afd6-8e394c37966b` 返回 `code=0`。Favorite / History 列表也在同一目标触发 CloudBase 响应大小拒绝，归 PB-12 修复。 | 生产 CloudBase |
+| 生产 Miniapp | DevTools 当前登录、`develop` 构建，用 `wx.cloud.callFunction` 请求生产 CloudBase 的 `generateOutfit`。列表修复部署回验后，Favorite 和 History 均返回 `code=0` 并正常渲染。首进 request ID 分别为 `bd95db27-fcdb-4c0b-a0ff-fde5b64e7488` 和 `5854034f-734a-4d0f-be71-254d4d3c9271`。 | 生产 CloudBase |
 | Web Demo | 同一源码基线启动 `next dev`，`127.0.0.1:3000/api/v1/dict/categories` 返回 HTTP 200。`GET /api/v1/clothes?page=1&pageSize=1` 返回 HTTP 500，服务端日志 `ECONNREFUSED`，本地 `DATABASE_URL` 指向 loopback PostgreSQL `5432`。 | 独立 Demo PostgreSQL |
 
 本轮检查范围内无远端 Web 部署目标。Miniapp 和 Web 的业务请求边界与源码一致。`MINIAPP_TOUCHES_POSTGRES_IN_PRODUCTION=NO`、`WEB_DEMO_USED_BY_MINIAPP_PRODUCTION=NO`。本地 PostgreSQL 服务不可达影响 Demo 的衣物列表。后续如果需要整合数据面，按上线后架构工作另立决策。

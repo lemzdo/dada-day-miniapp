@@ -9,7 +9,7 @@
 
 ## V1 release candidate 最小验收门禁（按总账顺序）
 
-- [ ] PB-12 已复用 2026-10-07 的索引、ACL 和管理员核验，确认三张 ADMINONLY 集合的正式路径为云函数。2026-11-27 DevTools 登录和原 PB-18 owner 指纹匹配已通过。Favorite/History 两个真实列表均复现 CloudBase `-501000`，超出 1 MiB 响应限制。仍须完成列表修复的规范部署、两列表与 OutfitRef 的当前生产复验，以及 Provider 网络证据确认。
+- [x] PB-12 已复用 2026-10-07 的索引、ACL 和管理员核验，确认三张 ADMINONLY 集合的正式路径为云函数。2026-11-27 `generateOutfit` 列表超限修复已部署并通过远端产物回验。DevTools 登录、原 PB-18 owner、Favorite/History 真实列表 UI、目标历史记录、OutfitRef 和各一次重入均通过。当前 `recommendationStream` 远端产物与既有真实生产验收一致，已复用 Provider 网络证据。
 - [x] PB-36 已核验当前 V1 RC 请求边界。生产 Miniapp 请求走 CloudBase，Web Demo 的独立 `/api/v1` 请求以本地 PostgreSQL 为目标，无跨数据面生产读写。Web Demo 本地数据库不可达只影响 Demo。PB-29 可复用 [数据归属决策与实测](architecture/data-ownership-v1.md)。
 - [ ] PB-34 Level B：按 production schema 构造 0/200、近满和 200/200 衣橱，在同一 RC 经 CloudBase → Wardrobe → Today → Refresh → Detail 验查询、分页、序列化、推荐 identity 与客户端体验；记录 `currentSize/limitSize/key count/namespace distribution`。Level A 的 30/100/300/500 是已完成的算法 synthetic 证据，不能代替此项。
 - [ ] PB-34 Level C 最小闭环：复用 PB-04 一张真实图片识别 3 件、34/200 → 37/200 的入库证据；当前 RC 再核新衣进入推荐输入。完整上传 200 图不要求在 V1 执行。
@@ -18,7 +18,7 @@
 - [ ] PB-30/PB-16/PB-33：只读比较部署 manifest 与远端资源规格，发布窗口轮换受影响凭据；把现有 About/Privacy/Agreement 文案与图片/数据用途、保留/删除/注销和实际处理方对齐，核客户端无服务端密钥。
 - [ ] PB-29：同一 RC 走 Login/Auth → 真实 Upload/Digitize/Confirm → Wardrobe → Today/Scene/Refresh → Detail → Favorite/Worn → History → reload/app restart。有限异常 smoke 覆盖 AI timeout/failure 与重试、空衣橱、网络/授权失败、重复点击、状态一致性、History 恢复、五个页面图片连续性及坏图 fallback；留环境/版本/实际结果。PB-17 只缺失败/重试真实证据，随此项关闭。
 
-本清单未勾选表示当前 RC 证据尚未记录，不宣称对应功能故障；最终 `V1_RELEASE_READY` 由 PB-29 汇总判定。PB-08/PB-21/PB-22 Behavior Learning 保持产品 R0，安排首次 V1 发布后。
+下一项为 PB-34 Production-shaped Wardrobe Scale RC。未勾选项仍待当前 RC 证据，最终 `V1_RELEASE_READY` 由 PB-29 汇总判定。PB-08/PB-21/PB-22 Behavior Learning 保持产品 R0，安排首次 V1 发布后。
 
 ## PRE_LAUNCH_SECURITY
 
