@@ -41,7 +41,7 @@ repo、已提交证据和明确的远端验收记录为准。
 
 | 顺序 | 条目 | 本阶段完成条件 |
 | --- | --- | --- |
-| 1 | PB-12 + PB-36 | 先核 CloudBase 真实查询与控制面，复现或排除 Favorite/History 异常；明确 Miniapp 与 Web 数据面的写入 owner。 |
+| 1 | PB-12 + PB-36 | PB-36 已核验请求边界。PB-12 已复现列表响应超限，须完成修复的生产复验和 Provider 网络验收。 |
 | 2 | PB-34 | 完成 production-schema seeded wardrobe 的 0/200、接近满容量、200/200 产品规模 RC，并复用少量真实 ingestion 证据。 |
 | 3 | PB-15 | 对非 Recommendation 关键 Cloud Runtime 做一次有界冷/暖体检，复用 PB-34、Upload 和 RC 请求。 |
 | 4 | PB-03 | 按调用矩阵只处理已证明影响安全、正确性、成本或关键生产观测的缺口；统一框架迁移可后置。 |
@@ -59,7 +59,7 @@ repo、已提交证据和明确的远端验收记录为准。
 
 当前没有已经进入发布执行并正在阻止发布的独立 `TYPE=RELEASE_BLOCKER` 条目。
 
-PB-03、PB-11、PB-12、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34、PB-36 的
+PB-03、PB-11、PB-12、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34 的
 `RELEASE_PRIORITY=REQUIRED`；正式发布前须关闭各自的 V1 门禁，PB-03 的长期治理可继续
 保持 `PARTIAL`。未完成 V1 门禁即成为发布 blocker。
 
@@ -74,9 +74,8 @@ PB-03、PB-11、PB-12、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34、
 - PB-30：关键 Cloud Function 资源规格进入可验证合同。
 - PB-33：用户数据、行为事件、缓存和图片资产生命周期/隐私治理。
 - PB-34：衣橱容量 V1 的 Web migration、部署和体验版 smoke。
-- PB-36：确定 Miniapp CloudBase 与 Web/PostgreSQL 的数据 owner 和发布边界。
 
-PB-04 已按 Storage 合同关闭；PB-18 已按正式 Detail 内容、操作、reload 与真实 UI smoke
+PB-36 已按当前 RC 的 Miniapp 与 Web Demo 请求边界关闭。PB-04 已按 Storage 合同关闭；PB-18 已按正式 Detail 内容、操作、reload 与真实 UI smoke
 关闭；PB-17 的 Upload 主路径已由 PB-04 真实 smoke 通过，失败/重试仍待 PB-29。PB-11 是
 `TYPE=ENGINEERING_DEBT`，仍需在发布前关闭。PB-03 的特定安全/正确性/观测缺口纳入
 发布门禁，但不要求为 V1 完成全项目 AI 框架迁移：其 `V1_DOD` 可单独验收关闭发布门禁，
@@ -389,16 +388,26 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `BUG_SEVERITY=` NONE
 - `ROADMAP_PRIORITY=` NONE
 - `RELEASE_PRIORITY=` REQUIRED
-- `CURRENT_EVIDENCE=` 2026-10-07 在 main / b05c468e 核对 Favorite/History 源码读写与 owner；目标环境 cloud1-d8gl3k1vkdf0b7f05 / ap-shanghai 的 NoSQL resource RUNNING，generateOutfit Active / Nodejs16.13 / 30s / 256MB / ModTime 2026-09-22 07:59:59。管理员 REAL_DATABASE_READ：Favorite 首页 10 条及下一页探针有效，目标收藏有效；History 同身份 32 条，原 Worn 在第一页，owner/日期/排序匹配。六个目标集合及下列索引远端已读到；不能把数据库读取或函数 Active 升级为微信函数/UI PASS。DevTools automation prepare 返回 code=10 / 需要重新登录，后续 islogin={login:false}，当前微信独立列表与 UI smoke 未执行；历史实际查询错误码与根因仍 UNKNOWN。
+- `CURRENT_EVIDENCE=` 2026-11-27 微信 DevTools 已恢复登录并确认原 PB-18 owner。常规页大小的 Favorite、History 独立列表均触发 CloudBase `-501000` 响应超限。单条 Favorite 和函数传输探针成功。修复提交 `67a0672` 已通过聚焦回归和规范部署预检，见下节。2026-10-07 的管理员读取、索引、ACL 和既有版本验证证据在下方保留。
 - `WHAT_IS_ALREADY_DONE=` 保留 2026-09-02 生产 artifact verify 26/26 历史证据，未重跑全量函数或 PB-18。已完成两列表既有数据的管理员只读查询、六表集合/索引/权限核验、三表 function-only 权限对齐及 generateOutfit selected canonical remote verify-only PASS；复用既有 artifacts/pb18-detail-v2-smoke/latest.json 中收藏转换、Worn 成功和原用户 scope，未重新生成 Worn。
-- `WHAT_REMAINS=` 单一剩余验收项 PB12-RC-CORRECTNESS：复用本轮通过的 inventory/index/ACL/既有记录查询/artifact 证据，恢复微信会话并绑定同一 RC，核当前微信 identity、两列表云函数实际返回与独立 UI（原日期 2026-09-22、re-entry/reload），保留成功结果或真实业务错误码；补原 DoD 中尚缺的 Provider 云端网络结果。当前 UI 验收的具体前置阻断是 DevTools code=10 / login=false；历史根因仍未知，不能把此登录错误冒认历史根因或笼统归为 transport error。已有核验不重做，除非 RC/config 后续变化。
+- `WHAT_REMAINS=` PB12-RC-CORRECTNESS。完成 `generateOutfit` 列表响应修复的规范部署、Favorite/History 真实函数及 UI 验收（含 2026-09-22 目标记录、OutfitRef 和各一次重入），并确认历史 Provider 网络证据适用于当前 RC，或补一次最小云端外呼证据。复用 10 月 7 日已通过的 inventory、索引、ACL、管理员查询与旧版产物验收。
 - `ORIGINAL_RELEASE_SCOPE=` collections、真实查询字段对应 indexes、permission rules、环境变量、触发器、外部 HTTP provider 的生产网络/域名配置与业务查询验证；26/26 artifact verify 不覆盖这些控制面值。
 - `DOD=` 留当前 RC 的脱敏远端 inventory、查询计划/索引与权限核对、配置存在性及网络可达性结果；对 Favorite/History 异常给实际错误码和数据查询证据，修复或排除后才关闭。
 - `USER_IMPACT=` 配置缺失会使相应业务在真实环境失败，但当前 repo 不能证明远端错误或正确。
 - `MUST_FIX_BEFORE_NEW_FEATURE=` NO
 - `MUST_FIX_BEFORE_LAUNCH=` YES
 - `DEPENDENCIES=` release environment、PB-30、PB-34。
-- `NEXT_ACTION=` 按 PB12-RC-CORRECTNESS 的查询合同执行；优先读取已有收藏与 2026-09-22 Worn 记录，不新增 Worn，不重跑 PB-18 Detail/Upload/推荐/AI 全流程。若读到真实失败，记录 error code/message、request ID 与具体层级后，才在 CODE_BUG/INDEX/PERMISSION/IDENTITY/DATA_SHAPE/ENV/DEPLOYMENT_DRIFT/NETWORK/OTHER 中归因。
+- `NEXT_ACTION=` 使用仓库规范入口部署 `generateOutfit` 列表修复，随后按下述证据复验已有记录。
+
+#### 2026-11-27 当前 RC 实测
+
+- 稳定版微信开发者工具返回 `login=true`。本轮小程序构建基线为 `82b7d05`，DevTools `envVersion=develop` 指向生产 CloudBase。当前登录身份指纹 `52213fabb496` 与原 PB-18 记录 owner 匹配。
+- `ADMINONLY_PATH_COMPATIBLE=YES`（源码审查）。`outfit_ai_reviews` 由 `generateOutfit` 读写。`outfit_behavior_events` 由 `trackOutfitBehaviorEvents` 写入、`refreshLearnedStyleProfile` 读取。`learned_style_profiles` 的实现由 `refreshLearnedStyleProfile` 在云端读写，仓库中未见小程序主动触发该函数的调用。三表均无 Miniapp 客户端数据库直连。
+- Favorite 和 History 的独立页面均触发生产 `generateOutfit` 列表动作。Favorite 显示加载失败，History 在 2026-09-22 的列表未显示目标。原生只读诊断对两个动作都返回 `Error`、外层 `errCode=-1` 和 CloudBase 内层 `-501000`，消息为 `response size exceeded 1048576 bytes`。SDK 给出调用标识 `callId`，本次拒绝未带云函数 `requestID` 或业务响应。传输探针成功，request ID `dd319830-d410-4de4-afd6-8e394c37966b`。
+- 单条 Favorite 调用仍成功，request ID `62e7fc58-5820-455b-9715-b34b8d0c2538`，当前 owner 总数 19。单条响应约 16.7 万个字符，`presentationPlan`、`contentPlan` 和 `copyContract` 是最大的字段。两个列表把详情级快照与多份文案证据元数据一起返回，常规分页超过 CloudBase callable 的 1 MiB 响应上限。
+- 当前修复在两列表响应边界返回列表卡片字段，保留分页、关系 ID、状态、日期和既有文案门禁。列表响应预算为 768 KiB。收藏重命名需补建 canonical outfit 时，从同 owner 的现存收藏快照恢复完整数据。当前 RC 不需要重新写入收藏或穿着历史。
+- `67a0672` 的小程序 typecheck、lint、21 项聚焦测试及 `generateOutfit --dry-run` 均通过。独立的 CloudBase CLI 浏览器授权以 `Web authorization login failed` 结束，修复尚未上传。恢复 CLI 授权后按 Deployment Contract v2 部署，等待 Active 并下载回验。
+- 脱敏请求记录见本机 `artifacts/pb12-pb36-rc-20261127/transport-failure-diagnosis.json` 和 `single-row-payload-shape.json`。以前已通过的索引和 ACL 检查沿用 2026-10-07 证据。
 
 #### PB-12 本轮查询与身份合同（2026-10-07）
 
@@ -934,20 +943,20 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `PROBLEM_ID=` PB-36
 - `TITLE=` Miniapp CloudBase 与 Web/PostgreSQL 数据面关系未收敛
 - `ORIGINAL_SOURCE=` PB-04 Local Data & Cache Architecture V1 implementation review
-- `STATUS=` PARTIAL
-- `TYPE=` ENGINEERING_DEBT
+- `STATUS=` CLOSED
+- `TYPE=` CLOSED_HISTORY
 - `BUG_SEVERITY=` NONE
-- `ROADMAP_PRIORITY=` R1
-- `RELEASE_PRIORITY=` REQUIRED
-- `CURRENT_EVIDENCE=` 2026-10-07 在 main / b05c468e 的源码审查与 V1 决策形成 `docs/architecture/data-ownership-v1.md`：CloudBase 是生产 Miniapp 唯一 canonical source / write owner；Web/PostgreSQL 保留为独立 Demo，非生产管理、镜像、备用读取源或既定迁移目标。Miniapp 以可信微信 OPENID / `_openid` 隔离；Web 以独立 PostgreSQL UUID / `user_id` 隔离，无已实现跨面身份映射、双写或同步。当前 RC 的实际请求路由和 Web 部署边界仍 UNVERIFIED，不能用静态源码宣称生产已隔离。
+- `ROADMAP_PRIORITY=` NONE
+- `RELEASE_PRIORITY=` NONE
+- `CURRENT_EVIDENCE=` 2026-11-27 当前 RC。微信小程序的实际 Favorite/History 请求及成功传输探针走生产 CloudBase `generateOutfit`。同一基线的本地 Web Demo 以独立 Next.js `/api/v1` 接入 loopback PostgreSQL，静态字典请求 HTTP 200，衣物读取 HTTP 500 并记录 `ECONNREFUSED`。仓库和 GitHub 部署记录未提供远端 Web 发布目标。源码确认生产小程序业务读写无 Web BFF/PostgreSQL 回退、身份映射、同步或双写。证据见 `docs/architecture/data-ownership-v1.md`。
 - `WHAT_IS_ALREADY_DONE=` 已接受 V1 分领域 owner 决策；ADR 定义读写路径、无同步/无隐式合并、未来显式身份映射和冲突处理、迁移/回滚、审计、发布顺序及退役条件。V1 不要求迁移或统一整个 Web/PostgreSQL。
-- `WHAT_REMAINS=` 唯一剩余项 PB36-RC-BOUNDARY：对同一 RC 留只读部署边界证据，确认 Miniapp 实际业务请求走 CloudBase、Web 使用独立 Demo 数据库且无生产 Miniapp 数据读写入口；若 Web 开放生产用户入口，须核对禁用开发认证。证据可由 PB-29 复用，验收仍留本条，不静默转移。
-- `DOD=` ADR 的 V1 owner、identity、无同步/冲突、迁移/回滚、审计和退役合同已定；PB36-RC-BOUNDARY 的同一 RC 部署边界实际核验 PASS 后关闭。当前静态审查 PASS 不代表该 RELEASE_GATE PASS。
+- `WHAT_REMAINS=` V1 数据归属门禁已通过。当前本地 Demo 的 PostgreSQL 服务不可达，仅影响独立 Demo 的衣物读取。未来若 Web 承载正式用户或新增跨端数据流，须依 ADR 另行验收。
+- `DOD=` ADR 的 V1 owner 已确定。同一 RC 的真实 Miniapp 请求和 Web Demo 探针与源码路由一致，两个数据面间无 V1 生产读写依赖。
 - `USER_IMPACT=` 当前 miniapp 主链不依赖 PostgreSQL，短期无直接体验回归；若后续 Web 管理、数据分析或迁移同时写入而无合同，可能出现跨端数据不一致和错误 canonical truth。
 - `MUST_FIX_BEFORE_NEW_FEATURE=` NO
-- `MUST_FIX_BEFORE_LAUNCH=` YES
+- `MUST_FIX_BEFORE_LAUNCH=` NO
 - `DEPENDENCIES=` PB-12 CloudBase 控制面、PB-29 全链 E2E；若选择迁移到 PostgreSQL，需单独 migration/rollback 方案。
-- `NEXT_ACTION=` 按已接受 ADR 完成 PB36-RC-BOUNDARY，只核实际部署/数据库目标/请求路由与必要认证配置（不输出凭据）；禁止新增跨数据面双写或以 Web Demo 数据覆盖 CloudBase。
+- `NEXT_ACTION=` PB-29 可复用当前 RC 的数据边界证据。Web/PostgreSQL 整合如有产品价值，按上线后的架构工作另行立项。
 
 ### PB-37 用户可见称呼与默认昵称一致性
 
@@ -985,12 +994,12 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 ## 11. 当前总账结论
 
 - `BEFORE_NEW_FEATURE=NONE`
-- `BEFORE_LAUNCH=PB-03(V1_DOD), PB-11, PB-12, PB-15, PB-16, PB-17, PB-29, PB-30, PB-33, PB-34, PB-36`
+- `BEFORE_LAUNCH=PB-03(V1_DOD), PB-11, PB-12, PB-15, PB-16, PB-17, PB-29, PB-30, PB-33, PB-34`
 - `NEXT_PRODUCT_GOAL=V1 release readiness`
 - `BEHAVIOR_LEARNING_RELEASE_BLOCKER=NO`
 - `DO_AFTER_INITIAL_RELEASE=YES`
 - `BEHAVIOR_LEARNING_POSITION=AFTER_INITIAL_RELEASE`
-- `IF_NO_FIRST_TASK=PB-12/PB-36 CloudBase correctness 与数据 owner 核验`
+- `IF_NO_FIRST_TASK=PB12-RC-CORRECTNESS 列表修复生产复验与 Provider 网络证据`
 - `CURRENT_PERSONALIZATION_LEVEL=LEVEL_1_STATIC_PROFILE`
 - `PRODUCTION_RELEASE_READINESS=NOT_READY`
 - `V1_RELEASE_READY=NO`（发布必需项和同一 RC 最终 E2E 仍未闭合）

@@ -4,14 +4,14 @@
 - 批准日期：2026-10-07
 - 适用范围：PB-36；生产小程序与 Web/PostgreSQL 的数据面归属和发布边界
 - 决策依据：L0 已批准本 ADR 的 V1 决策
-- 实施证据：源码静态核对；Web 部署隔离和同一 RC 运行态尚未核验
-- PB-36 状态：`PARTIAL`；唯一剩余项是同一 RC 的部署边界核验
+- 实施证据包括源码审查和 2026-11-27 同一 RC 的实际请求
+- PB-36 已 `CLOSED`
 
 ## 决策
 
 1. **CloudBase 是生产 Miniapp 唯一业务真源与读写 owner。** 用户、衣物、上传、穿搭、收藏、穿着历史及相关 profile 由小程序 Cloud Functions 读取或修改；小程序本地存储只保留现有合同允许的缓存、恢复投影和短期 workflow reference。
 2. **Web/PostgreSQL 保留为独立 Demo 数据面。** 它服务于自己的 Demo 用户和数据，不作为生产 Miniapp 的管理后台、镜像、备用读取源或迁移目标。V1 不新增双写、同步、身份映射或跨数据面合并。
-3. **本决策不宣称部署边界已落实。** 仓库能证明两组源码读写路径不同，但尚未核对当前 RC 的 Web Demo 数据库目标、生产用户入口的认证配置，以及 Miniapp 实际业务请求未路由到 Web BFF。该部署边界仍是 `UNVERIFIED`，对应发布 gate 为 `UNMET`。PB-29 可复用同一 RC 的证据，但 PB-36 保留自己的剩余项，直至总账另行验收关闭。
+3. **当前 V1 RC 已核实请求边界。** 实际小程序请求走 CloudBase。当前 Web Demo 以本机 Next.js 和本机 PostgreSQL 为目标。当前 RC 范围内的两个入口独立，PB-29 可复用这项证据。
 4. V1 不迁移任何数据。未来若要让 PostgreSQL 承接生产 Miniapp 数据，必须另立并批准迁移合同，完成身份映射、回滚和发布门禁后再切换。
 
 ## V1 领域归属
@@ -43,8 +43,8 @@ V1 将两个数据面视为不同用户域：Miniapp 生产操作始终以 Cloud
 ## V1 发布顺序与未满足 gate
 
 1. PB-12 的 CloudBase 环境、集合、索引、权限和配置远端核验是独立发布 gate，不属于本 ADR 的 PB-36 remaining。
-2. PB-36 的唯一 remaining 是对同一 Miniapp release candidate 留存只读部署边界证据：捕获实际业务请求并确认其路由到 CloudBase；核对 Web 的部署配置、环境变量和数据库目标，确认它使用独立 Demo 数据库。若 Web 入口启用生产用户认证，再核实开发认证已关闭。无需证明 Web 网络完全不可达，也不要求双面写入探针。
-3. 只有上述证据通过后才能关闭 PB-36。PB-29 可引用同一 RC 的证据；这不会自动转移或关闭 PB-36。当前 gate 仍为 `UNMET`，不能据本文宣称 `V1_RELEASE_READY=YES`。
+2. PB-36 的同一 RC 请求边界于 2026-11-27 通过。若未来 Web 启用生产用户入口，须另核部署数据库归属及认证配置，并确认禁用开发认证。
+3. PB-29 可引用本 ADR 的请求证据。V1 整体发布状态由 `docs/PROBLEM_LIST.md` 的发布门禁汇总。
 4. Web/PostgreSQL 转为生产 owner、将其退役或合并任何数据都不属于该 RC；必须另立迁移/退役决策并完整验收。
 
 ## 退役条件
@@ -56,5 +56,14 @@ V1 不退役 CloudBase 或 PostgreSQL。Web Demo 可在没有剩余 Demo 消费�
 - `docs/architecture/local-data-and-cache.md` 已将 CloudBase 定为 Miniapp 真源，并将 Web/PostgreSQL 描述为无映射、无同步的独立可写数据面；本 ADR 补齐其角色和 V1 发布合同。
 - `apps/miniapp/src/lib/cloud.ts` 与 `apps/miniapp/src/config/cloud.ts` 显示小程序初始化 CloudBase 环境并调用 Cloud Functions；`login`、`getWardrobe`、`confirmClothesDrafts`、`generateOutfit` 等函数读写 CloudBase 集合，并用 `OPENID`/`_openid` 做用户隔离。
 - `apps/web/src/app/api/v1/**` 通过 Web BFF、`getUserIdFromRequest` 和 Drizzle repositories 访问 PostgreSQL；`apps/web/src/lib/db/schema.ts` 定义独立 UUID 用户和业务表。
-- `apps/web/src/lib/auth.ts` 与 `apps/web/src/app/api/v1/auth/wechat-login/route.ts` 含开发认证 fallback；独立 Demo 可按 Demo 方式使用开发认证。若 Web 入口启用生产用户认证，必须核实生产环境禁用了该 fallback。部署环境变量、`DATABASE_URL` 实际目标，以及 Miniapp RC 实际请求路由均未在本 ADR 中验证；不能从源码推断生产边界已落实。
-- 静态检索未发现 CloudBase 与 PostgreSQL 的同步、双写或身份映射实现；这是仓库范围结论，不替代运行态验证。
+- 当前 Web Demo 的本地配置和实际探针均见下节。本地开发认证适用于这个 Demo，当前 RC 无 Web 生产用户认证入口。
+- 静态检索未发现 CloudBase 与 PostgreSQL 的同步、双写、跨面查询或身份映射实现。
+
+## 2026-11-27 RC 请求证据
+
+| 路径 | 当前请求和目标 | 数据 owner |
+| --- | --- | --- |
+| 生产 Miniapp | DevTools 当前登录、`develop` 构建，用 `wx.cloud.callFunction` 请求生产 CloudBase 的 `generateOutfit`；探针 request ID `dd319830-d410-4de4-afd6-8e394c37966b` 返回 `code=0`。Favorite / History 列表也在同一目标触发 CloudBase 响应大小拒绝，归 PB-12 修复。 | 生产 CloudBase |
+| Web Demo | 同一源码基线启动 `next dev`，`127.0.0.1:3000/api/v1/dict/categories` 返回 HTTP 200。`GET /api/v1/clothes?page=1&pageSize=1` 返回 HTTP 500，服务端日志 `ECONNREFUSED`，本地 `DATABASE_URL` 指向 loopback PostgreSQL `5432`。 | 独立 Demo PostgreSQL |
+
+本轮检查范围内无远端 Web 部署目标。Miniapp 和 Web 的业务请求边界与源码一致。`MINIAPP_TOUCHES_POSTGRES_IN_PRODUCTION=NO`、`WEB_DEMO_USED_BY_MINIAPP_PRODUCTION=NO`。本地 PostgreSQL 服务不可达影响 Demo 的衣物列表。后续如果需要整合数据面，按上线后架构工作另立决策。

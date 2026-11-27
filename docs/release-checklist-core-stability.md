@@ -9,8 +9,8 @@
 
 ## V1 release candidate 最小验收门禁（按总账顺序）
 
-- [ ] PB-12：2026-10-07 管理员 Favorite/History 既有记录只读查询、六表集合/索引核验与 generateOutfit canonical verify-only PASS；AI reviews / behavior / learned profile 三表 PRIVATE → ADMINONLY 已修复、回读及管理端 COUNT PASS，其他三表 PRIVATE 不变。仍须核剩余外部配置/网络及当前微信独立列表和 re-entry/reload；DevTools 返回 `code=10 / 需要重新登录`、`islogin=false`，本轮 UI smoke 未执行。不得重跑已 CLOSED 的 PB-18 全流程。
-- [ ] PB-36：V1 owner 决策已接受，见 `docs/architecture/data-ownership-v1.md`：CloudBase 独占生产 Miniapp 读写，Web/PostgreSQL 是独立 Demo，无双写/同步/隐式映射。仍须对同一 RC 只读核验实际业务请求路由、Web Demo 数据库及生产用户入口边界；此 gate 尚未满足，PB-29 可复用其证据。
+- [ ] PB-12 已复用 2026-10-07 的索引、ACL 和管理员核验，确认三张 ADMINONLY 集合的正式路径为云函数。2026-11-27 DevTools 登录和原 PB-18 owner 指纹匹配已通过。Favorite/History 两个真实列表均复现 CloudBase `-501000`，超出 1 MiB 响应限制。仍须完成列表修复的规范部署、两列表与 OutfitRef 的当前生产复验，以及 Provider 网络证据确认。
+- [x] PB-36 已核验当前 V1 RC 请求边界。生产 Miniapp 请求走 CloudBase，Web Demo 的独立 `/api/v1` 请求以本地 PostgreSQL 为目标，无跨数据面生产读写。Web Demo 本地数据库不可达只影响 Demo。PB-29 可复用 [数据归属决策与实测](architecture/data-ownership-v1.md)。
 - [ ] PB-34 Level B：按 production schema 构造 0/200、近满和 200/200 衣橱，在同一 RC 经 CloudBase → Wardrobe → Today → Refresh → Detail 验查询、分页、序列化、推荐 identity 与客户端体验；记录 `currentSize/limitSize/key count/namespace distribution`。Level A 的 30/100/300/500 是已完成的算法 synthetic 证据，不能代替此项。
 - [ ] PB-34 Level C 最小闭环：复用 PB-04 一张真实图片识别 3 件、34/200 → 37/200 的入库证据；当前 RC 再核新衣进入推荐输入。完整上传 200 图不要求在 V1 执行。
 - [ ] PB-15/PB-03：复用上述请求做非 Recommendation 关键函数有界冷/暖体检；核服务端 AI secret、Mock/fallback 语义、失败/重试和识别/数字化最小 latency、token、估算成本观测。Recommendation Runtime 2.2 和 Homepage AI First Reason 保持冻结。
