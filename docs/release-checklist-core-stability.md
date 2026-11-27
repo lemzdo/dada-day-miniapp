@@ -11,7 +11,7 @@
 
 - [x] PB-12 已复用 2026-10-07 的索引、ACL 和管理员核验，确认三张 ADMINONLY 集合的正式路径为云函数。2026-11-27 `generateOutfit` 列表超限修复已部署并通过远端产物回验。DevTools 登录、原 PB-18 owner、Favorite/History 真实列表 UI、目标历史记录、OutfitRef 和各一次重入均通过。当前 `recommendationStream` 远端产物与既有真实生产验收一致，已复用 Provider 网络证据。
 - [x] PB-36 已核验当前 V1 RC 请求边界。生产 Miniapp 请求走 CloudBase，Web Demo 的独立 `/api/v1` 请求以本地 PostgreSQL 为目标，无跨数据面生产读写。Web Demo 本地数据库不可达只影响 Demo。PB-29 可复用 [数据归属决策与实测](architecture/data-ownership-v1.md)。
-- [ ] PB-34 Level B：按 production schema 构造 0/200、近满和 200/200 衣橱，在同一 RC 经 CloudBase → Wardrobe → Today → Refresh → Detail 验查询、分页、序列化、推荐 identity 与客户端体验；记录 `currentSize/limitSize/key count/namespace distribution`。Level A 的 30/100/300/500 是已完成的算法 synthetic 证据，不能代替此项。
+- [ ] PB-34 Level B：按 CloudBase production schema 构造 0/200、近满和 200/200 衣橱，在同一 Miniapp RC 经 CloudBase → Wardrobe → Today → Refresh → Detail 验查询、分页、序列化、推荐 identity 与客户端体验；记录 `currentSize/limitSize/key count/namespace distribution`。Level A 的 30/100/300/500 是已完成的算法 synthetic 证据，不能代替此项。
 - [ ] PB-34 Level C 最小闭环：复用 PB-04 一张真实图片识别 3 件、34/200 → 37/200 的入库证据；当前 RC 再核新衣进入推荐输入。完整上传 200 图不要求在 V1 执行。
 - [ ] PB-15/PB-03：复用上述请求做非 Recommendation 关键函数有界冷/暖体检；核服务端 AI secret、Mock/fallback 语义、失败/重试和识别/数字化最小 latency、token、估算成本观测。Recommendation Runtime 2.2 和 Homepage AI First Reason 保持冻结。
 - [ ] PB-11：按真实 mutation/stale/异常场景核 Favorite/History snapshot、媒体 URL 和恢复一致性；不重开 PB-04 Storage 合同。
@@ -19,6 +19,10 @@
 - [ ] PB-29：同一 RC 走 Login/Auth → 真实 Upload/Digitize/Confirm → Wardrobe → Today/Scene/Refresh → Detail → Favorite/Worn → History → reload/app restart。有限异常 smoke 覆盖 AI timeout/failure 与重试、空衣橱、网络/授权失败、重复点击、状态一致性、History 恢复、五个页面图片连续性及坏图 fallback；留环境/版本/实际结果。PB-17 只缺失败/重试真实证据，随此项关闭。
 
 下一项为 PB-34 Production-shaped Wardrobe Scale RC。未勾选项仍待当前 RC 证据，最终 `V1_RELEASE_READY` 由 PB-29 汇总判定。PB-08/PB-21/PB-22 Behavior Learning 保持产品 R0，安排首次 V1 发布后。
+
+### 阶段收尾
+
+以本地提交和 `pnpm-lock.yaml` 作为下次接续的源码基线。验收结论与版本写入总账，当前阶段所需的脱敏报告留在 `artifacts/`，旧阶段的完整材料归档到 `artifacts/archive/`。验证归档后清理构建缓存、测试编译产物和重复包。Web Demo 本地上传文件保存在 Git 忽略的 `apps/uploads/`。
 
 ## PRE_LAUNCH_SECURITY
 
@@ -41,10 +45,10 @@
 ## 衣橱容量权益 V1 补充
 
 - 当前容量强制 `free=200`；`member=500`、`premium=1000` 仅为未来可信权益预留。
-- 需部署云函数：`login`、`getWardrobe`、`confirmClothesDrafts`、`generateOutfit`。
-- 需部署 Web/BFF，并执行 `database/migrations/005_wardrobe_capacity_v1.sql`。
+- 生产 Miniapp 需部署云函数：`login`、`getWardrobe`、`confirmClothesDrafts`、`generateOutfit`。
+- Web/BFF 与 `database/migrations/005_wardrobe_capacity_v1.sql` 属于独立 Web Demo；只有本轮单独验收 Demo 容量时才部署并执行，不是生产 Miniapp 发布步骤。
 - 不需要新云集合、新云索引或新环境变量；容量租约锁字段存于现有 `users` 文档。
-- 发布前 smoke：新旧用户 0/200 或 self-heal、199+1 成功、199+2 整批拒绝、200 禁止新增、删除释放、并发双批不超限、伪造 premium 无效、Web 第 201 件拒绝、generateOutfit 读取 200+ 件不漏。
+- 生产 Miniapp smoke：新旧用户 0/200 或 self-heal、199+1 成功、199+2 整批拒绝、200 禁止新增、删除释放、并发双批不超限、伪造 premium 无效、`generateOutfit` 读取 200+ 件不漏。Web Demo 若单独纳入容量验收，再执行其 migration 并检查 Web 第 201 件拒绝。
 - 回归重点：阶段 1-6 的审美、行为、画像、AI 点评、`scores.total`、shadow telemetry、Stylist Explanation V2 不改变。
 
 本文档用于集中整理近期核心稳定性改造的部署与人工测试事项。范围覆盖缓存失效、天气刷新、AI 点评、删除引用修复、上传识别幂等、已有衣服重新处理 attempt token，以及衣物属性 alias / normalize 收口。

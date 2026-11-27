@@ -24,7 +24,7 @@ premium = 1000
 
 ## API 结构
 
-`getWardrobe`、确认草稿成功响应、Web capacity/profile API 返回统一结构：
+`getWardrobe`、确认草稿成功响应、独立 Web Demo 的 capacity/profile API 返回统一结构：
 
 ```json
 {
@@ -56,9 +56,9 @@ premium = 1000
 
 活跃锁返回 `WARDROBE_CAPACITY_BUSY`。过期锁允许 stale takeover。释放时必须匹配 owner，旧 owner 不能清掉新 owner 的锁。
 
-## Web/BFF
+## Web Demo / BFF
 
-`POST /api/v1/clothes` 使用数据库事务和用户行锁：锁定当前用户、实时 count 当前用户 active clothes、resolver 得到 `free/200`、校验容量后创建。超限返回 `WARDROBE_CAPACITY_EXCEEDED`，事务回滚。
+Web/PostgreSQL 是独立 Demo 数据面。Demo 的 `POST /api/v1/clothes` 使用数据库事务和用户行锁：锁定当前用户、实时 count 当前用户 active clothes、resolver 得到 `free/200`、校验容量后创建。超限返回 `WARDROBE_CAPACITY_EXCEEDED`，事务回滚。这条路径不承载生产 Miniapp 数据或容量 gate。
 
 `capacityUsed` 保留兼容，但不是权威字段。
 
@@ -68,7 +68,7 @@ premium = 1000
 
 ## SQL Migration
 
-新增 `database/migrations/005_wardrobe_capacity_v1.sql`，将 `users.capacity_total` 默认值改为 200，并将旧 free 用户中 `capacity_total IS NULL OR capacity_total = 50` 的兼容展示字段更新为 200。不修改历史 migration 作为唯一手段。
+独立 Web Demo 使用 `database/migrations/005_wardrobe_capacity_v1.sql`，将 PostgreSQL `users.capacity_total` 默认值改为 200，并将旧 free 用户中 `capacity_total IS NULL OR capacity_total = 50` 的兼容展示字段更新为 200。不修改历史 migration 作为唯一手段。此 migration 不属于生产 Miniapp 的 CloudBase 发布步骤。
 
 ## 缓存失效
 
@@ -76,7 +76,7 @@ premium = 1000
 
 ## 部署清单
 
-本轮不部署。真实发布时需要部署云函数 `login`、`getWardrobe`、`confirmClothesDrafts`、`generateOutfit`，部署 Web/BFF，执行 `005_wardrobe_capacity_v1.sql`，重新构建小程序体验版。不需要新云集合、新云索引或新环境变量。
+本轮不部署。生产 Miniapp 发布时需要部署云函数 `login`、`getWardrobe`、`confirmClothesDrafts`、`generateOutfit`，重新构建小程序体验版。不需要新云集合、新云索引或新环境变量。Web/BFF 部署和执行 `005_wardrobe_capacity_v1.sql` 只适用于独立 Web Demo；仅在 Demo 单独纳入容量验收时执行。
 
 ## Smoke Test
 
@@ -96,7 +96,7 @@ premium = 1000
 14. Profile 和 Wardrobe 容量一致。
 15. 上传确认显示 remaining。
 16. 200 件推荐读取不漏后 100 件。
-17. Web 第 201 件被拒绝。
-18. Web 删除后释放容量。
+17. Web 第 201 件被拒绝（仅当独立 Web Demo 单独纳入容量验收时）。
+18. Web 删除后释放容量（仅当独立 Web Demo 单独纳入容量验收时）。
 19. `used > limit` 时已有衣服不受影响。
 20. 不出现负 remaining。

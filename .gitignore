@@ -25,6 +25,7 @@ temp/
 # Local build and acceptance outputs
 /apps/web/.next/
 /apps/web/.test/
+/apps/uploads/
 /apps/miniapp/dist/
 /artifacts/
 /_tmp_luna_*/

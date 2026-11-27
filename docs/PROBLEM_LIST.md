@@ -42,7 +42,7 @@ repo、已提交证据和明确的远端验收记录为准。
 | 顺序 | 条目 | 本阶段完成条件 |
 | --- | --- | --- |
 | 1 | PB-12 + PB-36 | 两项均已关闭。列表修复通过生产复验，Provider 沿用同环境、同部署证据，Miniapp 与 Web Demo 的请求边界已核验。 |
-| 2 | PB-34 | 完成 production-schema seeded wardrobe 的 0/200、接近满容量、200/200 产品规模 RC，并复用少量真实 ingestion 证据。 |
+| 2 | PB-34 | 按 CloudBase production schema 完成 Miniapp RC 的 0/200、接近满容量、200/200 衣橱规模验收，并复用少量真实 ingestion 证据。 |
 | 3 | PB-15 | 对非 Recommendation 关键 Cloud Runtime 做一次有界冷/暖体检，复用 PB-34、Upload 和 RC 请求。 |
 | 4 | PB-03 | 按调用矩阵只处理已证明影响安全、正确性、成本或关键生产观测的缺口；统一框架迁移可后置。 |
 | 5 | PB-11 | 关闭剩余 mutation、snapshot、stale response 和异常恢复的发布相关边界。 |
@@ -72,7 +72,7 @@ PB-03、PB-11、PB-15、PB-16、PB-17、PB-29、PB-30、PB-33、PB-34 的
 - PB-29：全产品主链真实环境 E2E 与 reopen/reload smoke。
 - PB-30：关键 Cloud Function 资源规格进入可验证合同。
 - PB-33：用户数据、行为事件、缓存和图片资产生命周期/隐私治理。
-- PB-34：衣橱容量 V1 的 Web migration、部署和体验版 smoke。
+- PB-34：生产 Miniapp 的 CloudBase 容量部署与体验版 smoke；Web Demo 的 PostgreSQL migration 和第 201 件检查仅在 Demo 单独纳入验收时执行。
 
 PB-12 已按当前 RC 的生产复验关闭，PB-36 已按 Miniapp 与 Web Demo 请求边界关闭。PB-04 已按 Storage 合同关闭；PB-18 已按正式 Detail 内容、操作、reload 与真实 UI smoke
 关闭；PB-17 的 Upload 主路径已由 PB-04 真实 smoke 通过，失败/重试仍待 PB-29。PB-11 是
@@ -905,25 +905,25 @@ PB-03 整体仍可因后续统一治理保持 `PARTIAL`。
 - `DEPENDENCIES=` PB-04、PB-12、PB-16、PB-21。
 - `NEXT_ACTION=` 发布前形成最小数据清单、保留/删除合同和验证步骤，不在本项实现业务新功能。
 
-### PB-34 衣橱容量 V1 发布执行
+### PB-34 生产 Miniapp 衣橱容量 V1 发布执行
 
 - `PROBLEM_ID=` PB-34
-- `TITLE=` 衣橱容量 V1 migration、部署与 smoke
+- `TITLE=` 生产 Miniapp 衣橱容量 V1 部署与 smoke
 - `ORIGINAL_SOURCE=` current repo
 - `STATUS=` OPEN
 - `TYPE=` PRE_LAUNCH_REQUIRED
 - `BUG_SEVERITY=` NONE
 - `ROADMAP_PRIORITY=` NONE
 - `RELEASE_PRIORITY=` REQUIRED
-- `CURRENT_EVIDENCE=` 代码/测试已完成 free=200 强制容量；自动模型覆盖 0/200 数据结构、199+1、201 拒绝、并发双批不超过 200、删除释放、伪造 premium 无效，但不是生产环境验收。release checklist 仍要求 Web/BFF、`005_wardrobe_capacity_v1.sql`、相关云函数和并发/边界 smoke。
-- `WHAT_IS_ALREADY_DONE=` 容量 resolver、confirm gate、用户锁、Web transaction 和 200+ 件 recommendation pagination 已实现。
+- `CURRENT_EVIDENCE=` 代码/测试已完成 free=200 强制容量；自动模型覆盖 0/200 数据结构、199+1、201 拒绝、并发双批不超过 200、删除释放、伪造 premium 无效，但不是生产环境验收。生产 Miniapp release gate 是相关 Cloud Functions 与 CloudBase 并发/边界 smoke；Web/BFF 和 `005_wardrobe_capacity_v1.sql` 属于独立 Web Demo，仅在 Demo 单独纳入容量验收时检查。
+- `WHAT_IS_ALREADY_DONE=` 容量 resolver、confirm gate、用户锁、Web Demo transaction 和 200+ 件 recommendation pagination 已实现。
 - `ORIGINAL_GOAL=` 将“规模测试”分成推荐算法、生产形状衣橱和完整 ingestion 三层；V1 需要产品在空、近满和满容量衣橱可用，并保持真实上传正确性，不要求手工上传 200 张图片。
 - `SCALE_LEVEL_A=` DONE：Recommendation Core synthetic 30/100/300/500 衣物的 bounded search、eligibility、scoring、Oracle、reservoir 验证已有 [scaling contract](adr/0005-recommendation-scaling-contract.md) 和 [benchmark](performance/recommendation-baseline.md) 记录；这只证明算法级规模，不证明真实 CloudBase/客户端。
-- `SCALE_LEVEL_B=` OPEN：按当前 production schema 脚本化构造 0/200、接近 200/200、200/200 衣橱，不经过 200 次 AI 识别；在同一 RC 走 CloudBase → Wardrobe → Today → Refresh → Detail，检查查询/分页/序列化、snapshot identity、推荐输入、图片及客户端体验，并采真实 `currentSize/limitSize/key count/namespace distribution`。自动容量模型不能替代此项。
+- `SCALE_LEVEL_B=` OPEN：按当前 CloudBase production schema 脚本化构造 0/200、接近 200/200、200/200 衣橱，不经过 200 次 AI 识别；在同一 Miniapp RC 走 CloudBase → Wardrobe → Today → Refresh → Detail，检查查询/分页/序列化、snapshot identity、推荐输入、图片及客户端体验，并采真实 `currentSize/limitSize/key count/namespace distribution`。自动容量模型不能替代此项。
 - `SCALE_LEVEL_C=` OPEN（V1 最小闭环），完整 200 件 ingestion 压测 NOT_REQUIRED_FOR_V1：PB-04 已用少量真实图片证明 Upload → Digitize → Confirm → Wardrobe 可入库，但这批新衣进入真实 Recommendation 的证据未找到；PB-29 在当前 RC 用少量真实图补上传至推荐消费的闭环，并覆盖失败/重试。只有 B 或 RC 暴露 ingestion 特有规模故障时，才扩成有界批量 ingestion 测试。
-- `WHAT_REMAINS=` 对 release candidate 执行 migration/部署；完成 Level B 的 0/200、近满、200/200 产品规模验收，并验证 199+1、199+2、删除释放、并发双批、伪造权益和 Web 第 201 件。0/200 与 200/200 同时采 `currentSize/limitSize/key count/namespace distribution`，作为 PB-04/PB-34 共用证据，不得把自动模型写成真实 RC smoke PASS。
-- `DOD=` 有当前 schema 的 seed/清理方法、账号/环境/版本、数量与分页证据、Wardrobe/Today/Refresh/Detail 实测结果、推荐 identity 和本地 Storage 指标；边界容量规则在真实 RC 中通过，少量真实新衣可进入推荐输入，测试数据清理可追踪。完整 200 图上传不是 V1 DoD。
-- `USER_IMPACT=` 未正确发布时，代码中的容量合同可能与真实数据库/前后端不一致。
+- `WHAT_REMAINS=` 对生产 release candidate 部署相关 Cloud Functions 并构建 Miniapp 体验版；完成 Level B 的 0/200、近满、200/200 产品规模验收，并在 CloudBase 验证 199+1、199+2、删除释放、并发双批、伪造权益。Web Demo 若单独纳入容量验收，再执行其 PostgreSQL `005_wardrobe_capacity_v1.sql` 并核第 201 件拒绝。0/200 与 200/200 同时采 `currentSize/limitSize/key count/namespace distribution`，作为 PB-04/PB-34 共用证据，不得把自动模型写成真实 RC smoke PASS。
+- `DOD=` 有当前 CloudBase schema 的 seed/清理方法、账号/环境/版本、数量与分页证据、Wardrobe/Today/Refresh/Detail 实测结果、推荐 identity 和本地 Storage 指标；边界容量规则在真实 Miniapp RC 中通过，少量真实新衣可进入推荐输入，测试数据清理可追踪。Web Demo 验收（如单独纳入）独立记录。完整 200 图上传不是 V1 DoD。
+- `USER_IMPACT=` 未正确发布时，生产 Miniapp 的容量合同可能与 CloudBase/云函数/客户端不一致。
 - `MUST_FIX_BEFORE_NEW_FEATURE=` NO
 - `MUST_FIX_BEFORE_LAUNCH=` YES
 - `DEPENDENCIES=` PB-12、PB-29。
